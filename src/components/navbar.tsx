@@ -177,7 +177,7 @@ export function Navbar() {
             </div>
             <div className="relative flex shrink-0 flex-col">
               {christmas && (
-                <SantaHat className="pointer-events-none absolute -left-[14px] -top-2 h-[21px] w-[25px] origin-top-left -rotate-[16deg]" />
+                <SantaHat className="pointer-events-none absolute -left-[5px] -top-[13px] h-[21px] w-[25px] -rotate-[6deg]" />
               )}
               <span className={`text-lg font-bold leading-none transition-colors duration-300 sm:text-xl ${onHero ? "text-white" : "text-orange-500"}`}>
                 Book
