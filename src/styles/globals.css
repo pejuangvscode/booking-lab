@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Seasonal theme; inert unless <html data-theme="christmas">. Safe to remove. */
+@import "./christmas.css";
 
 @custom-variant dark (&:is(.dark *));
 

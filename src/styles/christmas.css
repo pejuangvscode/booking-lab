@@ -1,0 +1,244 @@
+/*
+ * Christmas theme. Everything here applies only while <html> carries
+ * data-theme="christmas" (set by the init script in lib/season.ts).
+ *
+ * The pages are not edited for the theme: Tailwind v4 writes each colour as a
+ * CSS variable, so recolouring the site is a matter of re-pointing those
+ * variables. Status colours (green, amber, red) and Student Blue are left
+ * alone on purpose, so a booking's status reads the same all year.
+ */
+
+/* ---------- Palette: warm wrapping paper ---------- */
+
+/* [data-xmas-reset] restores this base palette inside the pine navbar, for
+   the white panels that open from it. */
+:root[data-theme="christmas"],
+:root[data-theme="christmas"] [data-xmas-reset] {
+  /* Page ground: cream instead of cool off-white. */
+  --color-neutral-50: #faf5ea;
+
+  /* Action colour: berry red in place of FAIDAS orange. */
+  --color-orange-50: #fdf3f3;
+  --color-orange-100: #fbe4e4;
+  --color-orange-200: #f6cccc;
+  --color-orange-300: #eda5a5;
+  --color-orange-400: #df7070;
+  --color-orange-500: #c8403f;
+  --color-orange-600: #a8232a;
+  --color-orange-700: #8a1c23;
+  --color-orange-800: #6f181e;
+  --color-orange-900: #4d1014;
+
+  /* Neutrals, warmed to sit on cream. */
+  --color-gray-50: #f8f5ef;
+  --color-gray-100: #f1ece2;
+  --color-gray-200: #e5ded1;
+  --color-gray-300: #d3cabb;
+  --color-gray-400: #a69c8c;
+  --color-gray-500: #756c5f;
+  --color-gray-600: #5a5248;
+  --color-gray-700: #443e36;
+  --color-gray-800: #2e2a24;
+  --color-gray-900: #1f1c18;
+  --color-gray-950: #12100d;
+}
+
+:root[data-theme="christmas"] {
+  --xmas-pine: #1f4d3a;
+  --xmas-pine-deep: #173b2d;
+  --xmas-gold: #c9a24a;
+  --xmas-gold-light: #ecd08a;
+  --xmas-snow: #ffffff;
+
+  /* Landing hero: berry into deep pine (the everyday value is the fallback
+     written in pages/index.tsx). */
+  --hero-gradient: linear-gradient(155deg, #a8232a 0%, #7d1a22 48%, #173b2d 100%);
+}
+
+/* ---------- Navbar: pine with cream text ---------- */
+
+:root[data-theme="christmas"] [data-site-nav][data-solid] > [data-nav-bg] {
+  background-color: var(--xmas-pine);
+  border-color: transparent;
+}
+
+:root[data-theme="christmas"] [data-site-nav][data-solid] {
+
+  /* The bar's own links and icons read these; panels reset them above. */
+  --color-gray-100: rgb(255 255 255 / 0.14);
+  --color-gray-300: rgb(255 255 255 / 0.3);
+  --color-gray-500: #d8d2c2;
+  --color-gray-600: #e6e0d0;
+  --color-gray-700: #f3eee0;
+  --color-gray-900: #fbf7ec;
+  --color-orange-300: rgb(236 208 138 / 0.6);
+  --color-orange-500: var(--xmas-gold-light);
+  --color-orange-600: #f3dfa6;
+  --color-orange-700: #f8ecc8;
+}
+
+/* Sign in sits on the gold fill above, so its label goes dark. */
+:root[data-theme="christmas"] [data-site-nav][data-solid] button.bg-orange-600:not([data-xmas-reset] *) {
+  color: var(--xmas-pine-deep);
+}
+
+/* ---------- Garland under the navbar (components/christmas/art.tsx) ---------- */
+
+.xmas-garland {
+  position: absolute;
+  z-index: -1; /* behind the bar's fill layer */
+  top: calc(100% - 7px);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+/* Only while the bar is solid and on-screen: over the landing hero the bar is
+   transparent, and slid away it would leave the garland hanging in mid-air. */
+[data-site-nav]:not([data-solid]) .xmas-garland,
+[data-site-nav][data-hidden] .xmas-garland {
+  display: none;
+}
+
+.xmas-bulb {
+  animation: xmas-twinkle 3.2s ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* ---------- Snow settled on buttons ---------- */
+
+/* Primary buttons, plus the two translucent ones on the landing hero (Sign in
+   and View Calendar). */
+:root[data-theme="christmas"] :is(button, a):is(.bg-orange-600, .bg-white\/10, .bg-white\/15):not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+
+/* One clump of snow, drawn with rounded, tapering ends so it sits inside the
+   button's corners. Two layers: a cool shadow a touch lower, and white on top
+   with a cool hairline, so the cap still reads as snow on a white page.
+   `round` fits a whole number of clumps to the button, so the snow is never
+   cut off mid-shape; a wide button gets several. */
+:root[data-theme="christmas"] :is(button, a):is(.bg-orange-600, .bg-white\/10, .bg-white\/15):not(.absolute, .fixed, .sticky)::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 19px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 19' preserveAspectRatio='none'%3E%3Cpath fill='%23b4c6d6' transform='translate(0 2.200)' d='M2 9Q2 4 10 4Q18 0 30 3Q42-1 56 3Q68 0 80 3Q94-1 106 3.500Q118 4 118 9Q114 12 108 10Q106 16 102 10.500Q92 12.500 82 10Q72 12 62 10Q60 17.500 55.500 10.500Q46 12.500 36 10Q26 12 18 10Q16 14 13 10.500Q6 12 2 9Z'/%3E%3Cpath fill='%23fff' stroke='%23bccbd9' stroke-width='0.900' vector-effect='non-scaling-stroke' d='M2 9Q2 4 10 4Q18 0 30 3Q42-1 56 3Q68 0 80 3Q94-1 106 3.500Q118 4 118 9Q114 12 108 10Q106 16 102 10.500Q92 12.500 82 10Q72 12 62 10Q60 17.500 55.500 10.500Q46 12.500 36 10Q26 12 18 10Q16 14 13 10.500Q6 12 2 9Z'/%3E%3C/svg%3E");
+  background-size: 120px 19px;
+  background-repeat: round no-repeat;
+}
+
+/* ---------- Falling snow (components/christmas/snowfall.tsx) ---------- */
+
+.xmas-snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* under the navbar and dialogs (50) */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-flake {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--alpha);
+  animation: xmas-fall var(--fall) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+/* The same snow, falling inside a positioned box (the greeting card's header). */
+.xmas-snowfall-local {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-snowfall-local .xmas-flake {
+  animation-name: xmas-fall-local;
+}
+
+@keyframes xmas-fall-local {
+  0% {
+    transform: translate3d(0, -24px, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift), 160px, 0);
+  }
+  100% {
+    transform: translate3d(0, 340px, 0);
+  }
+}
+
+/* Far snow: soft dots. The hairline keeps a white dot visible over white cards. */
+.xmas-flake-dot {
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(96 112 128 / 0.16);
+}
+
+/* Near snow: drawn crystals, turning slowly. The cool edge does the same job
+   as the dots' hairline. */
+.xmas-crystal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  filter: drop-shadow(0 0 0.6px rgb(70 95 120 / 0.7));
+  animation: xmas-spin var(--spin, 16s) linear infinite;
+}
+
+@keyframes xmas-fall {
+  0% {
+    transform: translate3d(0, -24px, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0);
+  }
+}
+
+@keyframes xmas-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Route-change progress bar: candy cane ---------- */
+
+:root[data-theme="christmas"] #nprogress .bar {
+  height: 4px !important;
+  background: repeating-linear-gradient(135deg, #c8403f 0 8px, #ffffff 8px 16px) !important;
+}
+
+:root[data-theme="christmas"] #nprogress .peg {
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snowfall,
+  .xmas-snowfall-local {
+    display: none;
+  }
+  .xmas-bulb,
+  .xmas-crystal {
+    animation: none;
+  }
+}

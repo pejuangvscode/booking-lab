@@ -49,7 +49,7 @@ export default function BookingPage() {
   const [requestorName, setRequestorName] = useState("");
   const [requestorNIM, setRequestorNIM] = useState("");
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
-  const [faculty, setFaculty] = useState("Faculty of Artificial Intelligence and Data Science");
+  const [faculty, setFaculty] = useState("Faculty of Artificial Intelligence and Robotics");
   const [checking, setChecking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 

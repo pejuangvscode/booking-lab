@@ -16,6 +16,8 @@ import NProgress from "nprogress";
 import "nprogress/nprogress.css";
 
 import { Navbar } from "~/components/navbar";
+import { Snowfall } from "~/components/christmas/snowfall";
+import { useChristmas } from "~/lib/season";
 
 import "~/styles/globals.css";
 
@@ -64,10 +66,15 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
     };
   }, [nextRouter]);
 
+  // Seasonal dressing only; see lib/season.ts.
+  const christmas = useChristmas();
+
   return (
     <div className="min-h-screen flex flex-col">
+      {christmas && <Snowfall />}
       <Navbar />
-      <main className="flex-grow">
+      {/* On phones the page ends above the bottom tab bar (components/mobile-tab-bar.tsx). */}
+      <main className="flex-grow pb-[calc(4rem+1px+env(safe-area-inset-bottom))] sm:pb-0">
         <Component {...pageProps} router={router} />
       </main>
     </div>

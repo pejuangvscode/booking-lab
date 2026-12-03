@@ -1,35 +1,18 @@
 ﻿import Head from "next/head";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { ChevronDown, Mail, Phone } from "lucide-react";
 import React from "react";
+import dynamic from "next/dynamic";
+import { Garland, SnowBank } from "~/components/christmas/art";
+import { PopupSnow } from "~/components/christmas/snowfall";
+import { useChristmas } from "~/lib/season";
 
-// Rooms announced in the landing-page popup. `share` sets each photo's width in
-// the header strip: the bigger lab gets the bigger frame.
-const NEW_ROOMS = [
-  {
-    code: "B344",
-    label: "Ruang Workshop",
-    capacity: 15,
-    share: 2,
-    image:
-      "https://res.cloudinary.com/dqz0crqoj/image/upload/c_limit,w_900,f_auto,q_auto/v1792649639/rsw6d9xjv9wlhvtdeeyo.jpg",
-  },
-  {
-    code: "B356",
-    label: "Lab Komputer",
-    capacity: 30,
-    share: 3,
-    image:
-      "https://res.cloudinary.com/dqz0crqoj/image/upload/c_limit,w_900,f_auto,q_auto/v1792649637/sllgfmxmzcwcw0sr0ai5.jpg",
-  },
-];
-
-// Change this whenever the announcement's content changes, so visitors who hid
-// the previous announcement still get to see the new one.
-const ANNOUNCEMENT_ID = "new-rooms-b344-b356";
+// The landing-page popup is the Christmas greeting, shown only while the
+// Christmas theme is on (see lib/season.ts). Change this id whenever its content
+// changes, so visitors who hid the previous one still get to see the new one.
+const ANNOUNCEMENT_ID = "christmas-2026";
 const HIDE_ANNOUNCEMENT_KEY = `booklab:hide-announcement:${ANNOUNCEMENT_ID}`;
 
 const isAnnouncementHidden = () => {
@@ -52,8 +35,42 @@ const hideAnnouncementForever = () => {
 // Stagger offset for the announcement's entrance, read by the CSS below.
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as React.CSSProperties;
 
+// The scene is a large piece of artwork, so it is fetched only when the
+// Christmas theme actually shows it.
+const ChristmasScene = dynamic(
+  () => import("~/components/christmas/scene").then((mod) => mod.ChristmasScene),
+  { ssr: false },
+);
+
+// The hero scene's height, as --scene-h, set on the hero section. Everything
+// seasonal in the hero is sized from it. On phones it is the room the screen has
+// left under the text (about 508px of bars, padding and copy), within limits,
+// so a short screen gets a smaller scene instead of one cut off by the tab bar.
+const HERO_SCENE_HEIGHT =
+  "[--scene-h:clamp(130px,calc(100dvh-508px),230px)] sm:[--scene-h:300px] lg:[--scene-h:460px] xl:[--scene-h:560px] 2xl:[--scene-h:660px]";
+
+// Hero placement for the scene's two object layers; both must match to line up.
+const HERO_SCENE =
+  "absolute bottom-0 left-1/2 h-[var(--scene-h)] w-auto -translate-x-1/2 sm:left-auto sm:right-[2%] sm:translate-x-0 xl:right-[5%]";
+
 // Must match the exit animation length in the global styles.
-const ANNOUNCEMENT_EXIT_MS = 180;
+const ANNOUNCEMENT_EXIT_MS = 420;
+
+// As the greeting leaves, a little snow is knocked loose from it: where each
+// flake ends up, relative to the card's centre.
+const EXIT_PUFF = [
+  { x: -210, y: -120, size: 7 },
+  { x: -120, y: -190, size: 5 },
+  { x: -30, y: -215, size: 8 },
+  { x: 70, y: -200, size: 5 },
+  { x: 170, y: -150, size: 7 },
+  { x: 230, y: -60, size: 5 },
+  { x: -240, y: -20, size: 5 },
+  { x: -180, y: 90, size: 6 },
+  { x: 200, y: 70, size: 6 },
+  { x: 110, y: 150, size: 5 },
+  { x: -90, y: 160, size: 5 },
+];
 
 // Landing sections in page order. The desktop rail, the mobile menu, and the
 // scroll spy that marks the current section all read this one list, so adding
@@ -121,11 +138,14 @@ export default function Home() {
   const [activeSection, setActiveSection] = useState('home');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openRuleSection, setOpenRuleSection] = useState<string | null>(null);
+  // Seasonal dressing only; see lib/season.ts.
+  const christmas = useChristmas();
 
   // Decided after mount: localStorage only exists in the browser, and starting
   // hidden means visitors who opted out never see the popup flash in and out.
   useEffect(() => {
-    if (!isAnnouncementHidden()) setShowNoticeModal(true);
+    const christmasOn = document.documentElement.getAttribute("data-theme") === "christmas";
+    if (christmasOn && !isAnnouncementHidden()) setShowNoticeModal(true);
     return () => {
       if (closeTimer.current) clearTimeout(closeTimer.current);
     };
@@ -201,7 +221,7 @@ export default function Home() {
   return (
     <div className="relative bg-white">
       <Head>
-        <title>BookLab | FAIDAS Lab Booking</title>
+        <title>BookLab | FAIR Lab Booking</title>
         <meta name="description" content="UPH Lab Room Booking Portal" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -212,104 +232,90 @@ export default function Home() {
             className={`announce-backdrop absolute inset-0 bg-gray-900/50 backdrop-blur-[2px] ${isClosingNotice ? 'is-closing' : ''}`}
             onClick={handleCloseNotice}
           />
+          {isClosingNotice && (
+            <div className="announce-puff" aria-hidden="true">
+              {EXIT_PUFF.map((flake, i) => (
+                <span
+                  key={i}
+                  style={{
+                    width: flake.size,
+                    height: flake.size,
+                    "--px": `${flake.x}px`,
+                    "--py": `${flake.y}px`,
+                    ...delay(i * 12),
+                  } as React.CSSProperties}
+                />
+              ))}
+            </div>
+          )}
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="new-rooms-title"
-            className={`announce-panel relative max-h-[calc(100dvh-3rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-100 bg-white shadow-xl ${isClosingNotice ? 'is-closing' : ''}`}
+            aria-labelledby="greeting-title"
+            className={`announce-panel relative max-h-[calc(100dvh-3rem)] w-full max-w-xl overflow-y-auto overflow-x-hidden rounded-3xl bg-white shadow-xl ${isClosingNotice ? 'is-closing' : ''}`}
           >
-            {/* The photos lead, edge to edge, uncovered left to right on entry. */}
-            <div className="flex h-44 gap-[3px] sm:h-60">
-              {NEW_ROOMS.map((room, index) => (
-                <div
-                  key={room.code}
-                  className="announce-photo relative min-w-0 overflow-hidden bg-gray-100"
-                  style={{ flex: `${room.share} 1 0%`, ...delay(140 + index * 140) }}
-                >
-                  <img
-                    src={room.image}
-                    alt={`${room.label} ${room.code}`}
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-3 left-3 rounded-md bg-white px-2 py-1 text-xs font-medium tabular-nums text-gray-900 ring-1 ring-black/5"
-                  >
-                    {room.code}
-                  </span>
-                </div>
-              ))}
+            {/* A little winter evening: the scene under a string of lights, with
+                snow falling, and a drift of snow where the card turns white. */}
+            <div
+              className="announce-item relative h-[230px] overflow-hidden sm:h-[290px]"
+              style={{ background: "linear-gradient(180deg, #a8232a 0%, #6f181e 100%)", ...delay(100) }}
+            >
+              <PopupSnow />
+              <ChristmasScene viewBox="-170 -44 980 604" className="absolute inset-0 h-full w-full" />
+              <Garland className="absolute inset-x-0 -top-1" />
+              <SnowBank className="absolute inset-x-0 -bottom-px h-7 w-full" />
             </div>
 
-            <div className="px-6 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-7">
+            <div className="px-6 pb-7 pt-2 text-center sm:px-10 sm:pb-9">
               <h2
-                id="new-rooms-title"
-                className="announce-item text-2xl font-medium tracking-tight text-gray-900"
-                style={delay(380)}
+                id="greeting-title"
+                className="announce-item text-3xl font-bold tracking-tight text-orange-600 sm:text-4xl"
+                style={delay(260)}
               >
-                Ada ruangan baru!
+                Merry Christmas
               </h2>
+              <p
+                className="announce-item mt-2 text-xs font-medium uppercase tracking-[0.2em]"
+                style={{ color: "#8a6d24", ...delay(330) }}
+              >
+                &amp; Happy New Year 2027
+              </p>
 
-              {/* Read like a building directory: the door code leads each row. */}
-              <ul className="mt-4 border-t border-gray-100">
-                {NEW_ROOMS.map((room, index) => (
-                  <li
-                    key={room.code}
-                    className="announce-item flex items-center gap-4 border-b border-gray-100 py-3.5 sm:items-baseline"
-                    style={delay(460 + index * 80)}
-                  >
-                    <span className="w-[4.5rem] shrink-0 text-2xl font-medium tracking-tight tabular-nums text-gray-900 sm:w-24 sm:text-3xl">
-                      {room.code}
-                    </span>
-                    {/* Stacked beside the code on phones, one line from sm up. */}
-                    <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                      <span className="text-sm font-medium text-gray-700">
-                        {room.label}
-                      </span>
-                      <span className="mt-0.5 text-sm tabular-nums text-gray-500 sm:mt-0 sm:shrink-0">
-                        {room.capacity} orang
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {/* Candy-cane rule */}
+              <div
+                aria-hidden="true"
+                className="announce-item mx-auto mt-4 h-1.5 w-20 rounded-full"
+                style={{
+                  background: "repeating-linear-gradient(135deg, #d9423f 0 6px, #ffffff 6px 12px)",
+                  boxShadow: "0 0 0 1px #f1ece2",
+                  ...delay(390),
+                }}
+              />
+
+              <p
+                className="announce-item mx-auto mt-4 max-w-sm text-sm leading-relaxed text-gray-600 sm:text-base"
+                style={delay(450)}
+              >
+                May the joy and peace of Christ&apos;s birth be with you and your family.
+                God bless you.
+              </p>
 
               <div
-                className="announce-item mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                style={delay(620)}
+                className="announce-item mt-6 flex items-center justify-center gap-2.5"
+                style={delay(520)}
               >
-                <div className="flex items-center gap-2.5">
-                  <Checkbox
-                    id="hide-announcement"
-                    checked={dontShowAgain}
-                    onCheckedChange={(checked) => setDontShowAgain(checked === true)}
-                    className="hover:cursor-pointer"
-                  />
-                  <label
-                    htmlFor="hide-announcement"
-                    className="cursor-pointer select-none text-sm text-gray-500"
-                  >
-                    Jangan tampilkan lagi
-                  </label>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCloseNotice}
-                    className="flex-1 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-gray-400/50 sm:flex-none"
-                  >
-                    Tutup
-                  </button>
-                  <Link
-                    href="/book-room/student-lab"
-                    onClick={rememberChoice}
-                    className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-gray-400/50 sm:flex-none"
-                  >
-                    Lihat ruangan
-                  </Link>
-                </div>
+                <Checkbox
+                  id="hide-announcement"
+                  checked={dontShowAgain}
+                  onCheckedChange={(checked) => setDontShowAgain(checked === true)}
+                  className="hover:cursor-pointer"
+                />
+                <label
+                  htmlFor="hide-announcement"
+                  className="cursor-pointer select-none text-sm text-gray-500"
+                >
+                  Don&apos;t show this again
+                </label>
               </div>
             </div>
           </div>
@@ -350,13 +356,14 @@ export default function Home() {
         </ul>
       </nav>
 
-      {/* Section menu - mobile. The pill names the current section and opens the list. */}
+      {/* Section menu - tablets. The pill names the current section and opens the list.
+          Phones use the bottom tab bar instead; desktops the dot rail. */}
       <button
         type="button"
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         aria-expanded={isMobileMenuOpen}
         aria-controls="section-menu"
-        className="fixed bottom-5 right-4 z-50 flex h-11 items-center gap-2 rounded-full border border-gray-200 bg-white pl-4 pr-3 text-sm font-medium text-gray-900 shadow-sm transition-colors hover:cursor-pointer hover:bg-gray-50 active:bg-gray-100 lg:hidden"
+        className="fixed bottom-5 right-4 z-50 hidden h-11 sm:flex items-center gap-2 rounded-full border border-gray-200 bg-white pl-4 pr-3 text-sm font-medium text-gray-900 shadow-sm transition-colors hover:cursor-pointer hover:bg-gray-50 active:bg-gray-100 lg:hidden"
       >
         {activeLabel}
         <ChevronDown
@@ -366,7 +373,7 @@ export default function Home() {
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-gray-900/30 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-gray-900/30 backdrop-blur-[2px] max-sm:hidden lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <nav
@@ -400,11 +407,24 @@ export default function Home() {
       )}
 
       {/* ==================== HERO SECTION ==================== */}
-      <section id="home" className="relative flex min-h-screen items-center overflow-hidden" style={{ background: 'linear-gradient(155deg, #fb923c 0%, #ea580c 52%, #c2410c 100%)' }}>
+      <section id="home" className={`relative flex min-h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] items-center overflow-hidden sm:min-h-screen ${HERO_SCENE_HEIGHT}`} style={{ background: 'var(--hero-gradient, linear-gradient(155deg, #fb923c 0%, #ea580c 52%, #c2410c 100%))' }}>
         <div className="pointer-events-none absolute -top-28 -right-24 h-[460px] w-[460px] rounded-full bg-white/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-[420px] w-[420px] rounded-full bg-orange-900/20 blur-3xl" />
 
-        <div className="container relative z-10 mx-auto px-5 py-24 sm:px-10 sm:py-28 lg:px-16">
+        {/* Seasonal: snow rolls across the foot of the hero, and the
+            scene stands in it (small and centred on phones), its back and front layers on either side of the
+            near bank so the tree and presents sit in front of the snow. */}
+        {christmas && (
+          <div className="pointer-events-none absolute inset-0 translate-y-[10px]" aria-hidden="true">
+            <SnowBank fill="#e3ecf3" className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-h)*0.232)] w-full" />
+            <ChristmasScene layer="back" className={HERO_SCENE} />
+            <SnowBank className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-h)*0.170)] w-full" />
+            <ChristmasScene layer="front" className={HERO_SCENE} />
+            <SnowBank fill="#eef3f8" className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-h)*0.089)] w-full" />
+          </div>
+        )}
+
+        <div className={`container relative z-10 mx-auto px-5 sm:px-10 sm:py-28 lg:px-16 ${christmas ? 'pb-[calc(var(--scene-h)+0.75rem)] pt-20' : 'py-24'}`}>
           <div className="max-w-2xl">
             <AnimatedSection delay={80}>
               <h1 className="mt-6 text-4xl font-medium leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -415,20 +435,25 @@ export default function Home() {
 
             <AnimatedSection delay={160}>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-                Sistem reservasi laboratorium FAIDAS UPH. Pesan ruangan, pantau status booking, dan selesaikan peminjaman
+                Sistem reservasi laboratorium FAIR UPH. Pesan ruangan, pantau status booking, dan selesaikan peminjaman
               </p>
+              {christmas && (
+                <p className="mt-3 text-base font-medium text-white sm:text-lg">
+                  Merry Christmas and Happy New Year.
+                </p>
+              )}
             </AnimatedSection>
 
             <AnimatedSection delay={240}>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:flex-row">
                 <Button
-                  className="h-12 w-full cursor-pointer rounded-lg bg-white px-7 text-sm font-medium text-orange-600 shadow-sm transition-colors hover:bg-orange-50 sm:w-auto"
+                  className="h-12 w-full cursor-pointer rounded-lg bg-white px-3 text-sm sm:px-7 font-medium text-orange-600 shadow-sm transition-colors hover:bg-orange-50 sm:w-auto"
                   onClick={() => window.location.href = '/book-room'}
                 >
                   Book Now
                 </Button>
                 <Button
-                  className="h-12 w-full cursor-pointer rounded-lg bg-transparent px-7 text-sm font-medium bg-white/10 text-white transition-colors hover:bg-white/20 hover:text-white sm:w-auto"
+                  className="h-12 w-full cursor-pointer rounded-lg bg-transparent px-3 text-sm sm:px-7 font-medium bg-white/10 text-white transition-colors hover:bg-white/20 hover:text-white sm:w-auto"
                   onClick={() => window.location.href = '/booking-calendar'}
                 >
                   View Calendar
@@ -441,7 +466,7 @@ export default function Home() {
         <button
           onClick={() => scrollToSection('how-to-use')}
           aria-label="Scroll to How to use"
-          className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 text-white/80 transition-colors hover:cursor-pointer hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-md px-2 py-1"
+          className={`absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 rounded-md px-2 py-1 transition-colors hover:cursor-pointer focus-visible:outline-none focus-visible:ring-2 sm:bottom-8 ${christmas ? 'max-sm:hidden text-gray-600 hover:text-gray-900 focus-visible:ring-gray-400/60' : 'text-white/80 hover:text-white focus-visible:ring-white/60'}`}
         >
           <span className="text-xs font-medium uppercase tracking-wider">Scroll</span>
           <ChevronDown className="h-4 w-4" />
@@ -550,19 +575,19 @@ export default function Home() {
                   >
                     <div className="flex items-center gap-3">
                       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-xs font-medium text-white">1</span>
-                      <span className="font-medium text-gray-900 text-sm sm:text-base">Larangan di Laboratorium FAIDAS</span>
+                      <span className="font-medium text-gray-900 text-sm sm:text-base">Larangan di Laboratorium FAIR</span>
                     </div>
                     <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${openRuleSection === 'larangan' ? 'rotate-180' : ''}`} />
                   </button>
                   {openRuleSection === 'larangan' && (
                     <div className="px-5 pb-5 border-t border-gray-50">
-                      <p className="text-sm text-gray-600 font-medium mt-4 mb-3">Semua pengunjung atau pengguna Laboratorium FAIDAS, DILARANG:</p>
+                      <p className="text-sm text-gray-600 font-medium mt-4 mb-3">Semua pengunjung atau pengguna Laboratorium FAIR, DILARANG:</p>
                       <div className="space-y-2">
                         {[
                           { letter: "a", text: <>Merokok atau melakukan <i>vaping</i></> },
                           { letter: "b", text: "Membuang sampah sembarangan dan mengotori area Laboratorium (Lab)" },
                           { letter: "c", text: "Membawa makanan dan minuman ke dalam Laboratorium" },
-                          { letter: "d", text: "Makan atau minum dalam Laboratorium FAIDAS tanpa se-izin Laboran (kecuali pengajar)" },
+                          { letter: "d", text: "Makan atau minum dalam Laboratorium FAIR tanpa se-izin Laboran (kecuali pengajar)" },
                           { letter: "e", text: "Membuat keributan" },
                           { letter: "f", text: "Melakukan perjudian dalam bentuk apapun" },
                           { letter: "g", text: "Merusak (melakukan vandalisme) dan mengotori fasilitas (meja, kursi, papan tulis, pintu, tembok, komputer dan seluruh peralatan dalam Laboratorium)" },
@@ -600,12 +625,12 @@ export default function Home() {
                   </button>
                   {openRuleSection === 'kewajiban' && (
                     <div className="px-5 pb-5 border-t border-gray-50">
-                      <p className="text-sm text-gray-600 font-medium mt-4 mb-3">Semua pengunjung atau pengguna Laboratorium FAIDAS, WAJIB:</p>
+                      <p className="text-sm text-gray-600 font-medium mt-4 mb-3">Semua pengunjung atau pengguna Laboratorium FAIR, WAJIB:</p>
                       <div className="space-y-2">
                         {[
                           { letter: "a", text: <>Mengenakan pakaian rapi dan sopan sesuai dengan peraturan berpenampilan yang dapat dilihat pada <button className="text-orange-500 hover:underline font-medium" onClick={() => setOpenRuleSection('penampilan')}>poin 4</button></> },
-                          { letter: "b", text: <>Melakukan peminjaman melalui website FAIDASBookLab. Prosedur peminjaman Laboratorium dapat dilihat pada <button className="text-orange-500 hover:underline font-medium" onClick={() => setOpenRuleSection('prosedur')}>poin 3</button></> },
-                          { letter: "c", text: "Mahasiswa FAIDAS yang berada di area Lab wajib menjaga ketertiban Laboratorium" },
+                          { letter: "b", text: <>Melakukan peminjaman melalui website FAIRBookLab. Prosedur peminjaman Laboratorium dapat dilihat pada <button className="text-orange-500 hover:underline font-medium" onClick={() => setOpenRuleSection('prosedur')}>poin 3</button></> },
+                          { letter: "c", text: "Mahasiswa FAIR yang berada di area Lab wajib menjaga ketertiban Laboratorium" },
                           { letter: "d", text: "Mahasiswa harus mengembalikan kembali posisi meja atau kursi jika Lab sudah selesai digunakan. Kondisi sebelum dan sesudah peminjaman harus rapi" },
                           { letter: "e", text: "Bertanggung jawab atas barang pribadi yang di bawa ke Lab. Kehilangan di luar tanggung jawab pengajar atau PIC Lab/Laboran" },
                         ].map((item) => (
@@ -737,7 +762,7 @@ export default function Home() {
               {/* Disclaimer */}
               <AnimatedSection delay={275}>
                 <div className="px-4 py-3 bg-gray-50/80 rounded-lg border border-gray-200/50 text-xs sm:text-sm text-gray-800/70 italic">
-                  Segala bentuk pelanggaran terhadap tata tertib di atas akan dikenakan sanksi. Penentuan sanksi merupakan hak mutlak dari Kepala Laboratorium FAIDAS dan juga PIC Lab yang bertugas
+                  Segala bentuk pelanggaran terhadap tata tertib di atas akan dikenakan sanksi. Penentuan sanksi merupakan hak mutlak dari Kepala Laboratorium FAIR dan juga PIC Lab yang bertugas
                 </div>
               </AnimatedSection>
 
@@ -805,7 +830,7 @@ export default function Home() {
 
                         <div className="flex items-start gap-2.5 text-sm text-gray-600 py-1.5 px-3 rounded-lg bg-gray-50">
                           <span className="text-orange-500 font-medium text-xs mt-0.5 w-4 flex-shrink-0">d.</span>
-                          <span>Pelanggaran lain akan ditindak sesuai kebijakan Kepala Laboratorium FAIDAS</span>
+                          <span>Pelanggaran lain akan ditindak sesuai kebijakan Kepala Laboratorium FAIR</span>
                         </div>
                       </div>
                     </div>
@@ -911,9 +936,9 @@ export default function Home() {
           <div className="max-w-3xl mx-auto text-center">
             <AnimatedSection>
               <div className="flex justify-center mb-4">
-                  <img src="/colored_logo.png" alt="FAIDAS Logo" className="h-8" />
+                  <img src="/colored_logo.png" alt="FAIR Logo" className="h-14 w-auto" />
               </div>
-              <h3 className="text-lg sm:text-xl font-medium text-gray-900">Faculty of Artificial Intelligence and Data Science</h3>
+              <h3 className="text-lg sm:text-xl font-medium text-gray-900">Faculty of Artificial Intelligence and Robotics</h3>
               <p className="text-sm text-gray-500 mb-4">Universitas Pelita Harapan</p>
 
               <div className="flex items-center justify-center space-x-3 mb-8">
@@ -922,7 +947,7 @@ export default function Home() {
                     </path>
                   </svg>
                 </a>
-                <a href="https://www.instagram.com/uph.faidas" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-500 hover:text-orange-500 hover:bg-orange-50 hover:border-orange-200 transition-colors">
+                <a href="https://www.instagram.com/uph.fair" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-500 hover:text-orange-500 hover:bg-orange-50 hover:border-orange-200 transition-colors">
                   <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path fillRule="evenodd" d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z" clipRule="evenodd" />
                   </svg>
@@ -967,16 +992,39 @@ export default function Home() {
           animation: announce-item 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both;
         }
         .announce-backdrop.is-closing {
-          animation: announce-fade-out 180ms ease-in both;
+          animation: announce-fade-out 420ms ease-in both;
         }
+        /* A small lift, as if picked up, then it settles away. */
         .announce-panel.is-closing {
-          animation: announce-leave 180ms ease-in both;
+          animation: announce-leave 420ms cubic-bezier(0.4, 0, 0.7, 0.2) both;
+        }
+        .announce-puff {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          pointer-events: none;
+        }
+        .announce-puff span {
+          position: absolute;
+          border-radius: 9999px;
+          background: #fff;
+          box-shadow: 0 0 0 1px rgb(96 112 128 / 0.16);
+          animation: announce-puff 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both;
         }
 
         @keyframes announce-fade { from { opacity: 0; } }
         @keyframes announce-fade-out { to { opacity: 0; } }
         @keyframes announce-rise { from { opacity: 0; transform: translateY(32px) scale(0.96); } }
-        @keyframes announce-leave { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+        @keyframes announce-leave {
+          0% { opacity: 1; transform: none; }
+          28% { opacity: 1; transform: translateY(-7px) scale(1.012); }
+          100% { opacity: 0; transform: translateY(30px) scale(0.95); }
+        }
+        @keyframes announce-puff {
+          0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+          25% { opacity: 0.95; }
+          100% { opacity: 0; transform: translate(var(--px), calc(var(--py) + 26px)) scale(1); }
+        }
         @keyframes announce-unveil { from { clip-path: inset(0 100% 0 0); } }
         @keyframes announce-settle { from { transform: scale(1.15); } }
         @keyframes announce-item { from { opacity: 0; transform: translateY(10px); } }
@@ -993,6 +1041,9 @@ export default function Home() {
           }
           .announce-panel.is-closing {
             animation: announce-fade-out 150ms ease-in both;
+          }
+          .announce-puff {
+            display: none;
           }
         }
       `}</style>

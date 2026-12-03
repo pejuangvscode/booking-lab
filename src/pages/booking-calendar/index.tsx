@@ -26,6 +26,7 @@ import {
 } from "~/components/ui/popover";
 import { Checkbox } from "~/components/ui/checkbox";
 import { StatusPill } from "~/components/status-pill";
+import { useChristmas } from "~/lib/season";
 import { isRoomBookable, isRoomListed, ROOM_STATUS_LABEL, toRoomStatus } from "~/lib/room-status";
 import { api } from "~/utils/api";
 import { startOfWeek, getDay } from 'date-fns';
@@ -53,9 +54,11 @@ const bookingFormSchema = z.object({
 });
 
 
-// Single color per room type
-const getColorForRoom = (roomType: string): string => {
-  return roomType === 'staff_room' ? '#ea580c' : '#2563eb'; // Orange for staff, Blue for students
+// Single color per room type. Staff rooms take the action colour, which the
+// Christmas theme turns from orange to berry red (see styles/christmas.css).
+const getColorForRoom = (roomType: string, christmas = false): string => {
+  if (roomType !== 'staff_room') return '#2563eb'; // Blue for students
+  return christmas ? '#a8232a' : '#ea580c';
 };
 
 type BookingEvent = {
@@ -77,6 +80,8 @@ export default function BookingCalendar() {
   const { user } = useUser();
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
+  // Seasonal dressing only; see lib/season.ts.
+  const christmas = useChristmas();
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<BookingEvent | null>(null);
@@ -140,10 +145,10 @@ export default function BookingCalendar() {
   const roomColors = useMemo(() => {
     const colors: Record<string, string> = {};
     rooms.forEach(room => {
-      colors[room.id] = getColorForRoom(room.roomType ?? 'student_lab');
+      colors[room.id] = getColorForRoom(room.roomType ?? 'student_lab', christmas);
     });
     return colors;
-  }, [rooms]);
+  }, [rooms, christmas]);
 
   const { 
     data: bookingsData, 

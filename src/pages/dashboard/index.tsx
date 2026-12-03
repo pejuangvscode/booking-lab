@@ -5,6 +5,8 @@ import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Search } from 'lucide-re
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { StatusPill } from "~/components/status-pill";
+import { SnowmanArt } from "~/components/christmas/art";
+import { useChristmas } from "~/lib/season";
 import { api } from '~/utils/api';
 import Head from 'next/head';
 import { CustomDialog } from "~/components/ui/custom-dialog";
@@ -142,8 +144,11 @@ function SkeletonRows({ count }: { count: number }) {
 }
 
 function EmptyState({ title, body }: { title: string; body: string }) {
+  // Seasonal dressing only; see lib/season.ts.
+  const christmas = useChristmas();
   return (
     <div className="px-5 py-10 text-center sm:py-14">
+      {christmas && <SnowmanArt className="mx-auto mb-4 h-28 w-28" />}
       <p className="text-sm font-medium text-gray-900">{title}</p>
       <p className="mt-1 text-sm text-gray-500">{body}</p>
     </div>
