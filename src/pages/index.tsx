@@ -1,4 +1,5 @@
 ﻿import Head from "next/head";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -936,7 +937,7 @@ export default function Home() {
           <div className="max-w-3xl mx-auto text-center">
             <AnimatedSection>
               <div className="flex justify-center mb-4">
-                  <img src="/colored_logo.png" alt="FAIR Logo" className="h-14 w-auto" />
+                  <Image src="/colored_logo.png" alt="FAIR" width={8000} height={2389} className="h-12 w-auto" />
               </div>
               <h3 className="text-lg sm:text-xl font-medium text-gray-900">Faculty of Artificial Intelligence and Robotics</h3>
               <p className="text-sm text-gray-500 mb-4">Universitas Pelita Harapan</p>

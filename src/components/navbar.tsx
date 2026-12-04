@@ -8,6 +8,12 @@ import { Garland, SantaHat } from "~/components/christmas/art";
 import { BOOK, BOOKINGS, CALENDAR, MobileTabBar, type Tab } from "~/components/mobile-tab-bar";
 import { useChristmas } from "~/lib/season";
 
+// The FAIR wordmark in its two versions, with each file's real pixel size so
+// the browser can reserve the right space before the image loads. Update these
+// whenever the files in /public are replaced.
+const LOGO_WHITE = { src: "/logo.png", width: 7478, height: 2261 };
+const LOGO_COLOR = { src: "/colored_logo.png", width: 8000, height: 2389 };
+
 export function Navbar() {
   const router = useRouter();
   const { user } = useUser();
@@ -104,17 +110,21 @@ export function Navbar() {
   // Over the landing hero the bar is clear with white text; everywhere else it is solid.
   const onHero = isAtTop && router.pathname === "/";
 
-  // A link in the desktop bar: plain text, full height, so the current page's
-  // rule can sit on the bar's own bottom edge like a tab on building signage.
+  // White on the hero and on the pine Christmas bar, colour on the white bar.
+  const logo = christmas || onHero ? LOGO_WHITE : LOGO_COLOR;
+
+  // A link in the desktop bar: plain text, full height, so its rule sits on the
+  // bar's own bottom edge like a tab on building signage. The rule grows out
+  // from the centre on hover (grey) and stays for the current page (orange).
   const linkClasses = (active: boolean) =>
-    `inline-flex h-16 items-center border-b-2 text-sm transition-colors duration-200 hover:cursor-pointer focus-visible:outline-none focus-visible:bg-gray-100 ${
+    `relative inline-flex h-16 items-center text-sm transition-colors duration-200 hover:cursor-pointer focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-sm after:origin-center after:transition-transform after:duration-200 focus-visible:after:scale-x-100 ${
       active
         ? onHero
-          ? "border-white font-medium text-white"
-          : "border-orange-500 font-medium text-gray-900"
+          ? "font-medium text-white after:scale-x-100 after:bg-white"
+          : "font-medium text-gray-900 after:scale-x-100 after:bg-orange-500"
         : onHero
-          ? "border-transparent text-white/85 hover:text-white"
-          : "border-transparent text-gray-600 hover:text-gray-900"
+          ? "text-white/85 after:scale-x-0 after:bg-white/60 hover:text-white hover:after:scale-x-100"
+          : "text-gray-600 after:scale-x-0 after:bg-gray-300 hover:text-gray-900 hover:after:scale-x-100"
     }`;
 
   const renderLink = (tab: Tab, label: string) => {
@@ -154,24 +164,25 @@ export function Navbar() {
         data-nav-bg
         aria-hidden="true"
         className={`absolute inset-0 border-b transition-colors duration-300 ${
-          onHero ? "border-transparent bg-transparent" : "border-gray-200 bg-white"
+          onHero ? "border-transparent bg-transparent" : "border-gray-200 bg-white/90 backdrop-blur-md"
         }`}
       />
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center">
           <Link href="/" className="flex shrink-0 items-center">
             {/* The divider lives on the wrapper so the logo itself is never
-                stretched: it keeps its own 1691x621 proportions at a fixed height. */}
+                stretched: it keeps its own proportions at a fixed height. */}
             <div
               className={`mr-2 flex h-10 items-center border-r-2 pr-2 transition-colors duration-300 ${
                 onHero ? "border-white/40" : "border-gray-300"
               }`}
             >
               <Image
-                src={christmas || onHero ? "/logo.png" : "/colored_logo.png"}
-                alt="BookLab Logo"
-                width={1691}
-                height={621}
+                src={logo.src}
+                alt="FAIR"
+                width={logo.width}
+                height={logo.height}
+                priority
                 className="h-10 w-auto"
               />
             </div>
@@ -179,10 +190,10 @@ export function Navbar() {
               {christmas && (
                 <SantaHat className="pointer-events-none absolute -left-[5px] -top-[13px] h-[21px] w-[25px] -rotate-[6deg]" />
               )}
-              <span className={`text-lg font-bold leading-none transition-colors duration-300 sm:text-xl ${onHero ? "text-white" : "text-orange-500"}`}>
+              <span className={`text-lg font-bold leading-none tracking-tight transition-colors duration-300 sm:text-xl ${onHero ? "text-white" : "text-gray-900"}`}>
                 Book
               </span>
-              <span className={`text-lg font-bold leading-none transition-colors duration-300 sm:text-xl ${onHero ? "text-white" : "text-orange-500"}`}>
+              <span className={`text-lg font-bold leading-none tracking-tight transition-colors duration-300 sm:text-xl ${onHero ? "text-white/80" : "text-orange-500"}`}>
                 Lab
               </span>
             </div>
@@ -260,6 +271,15 @@ export function Navbar() {
             </SignInButton>
           </SignedOut>
           <SignedIn>
+            {user?.firstName && (
+              <span
+                className={`mr-3 hidden text-sm transition-colors duration-300 lg:inline ${
+                  onHero ? "text-white/85" : "text-gray-600"
+                }`}
+              >
+                Hi, <span className={onHero ? "font-medium text-white" : "font-medium text-gray-900"}>{user.firstName}</span>
+              </span>
+            )}
             <UserButton
               appearance={{
                 elements: {

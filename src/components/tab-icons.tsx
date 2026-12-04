@@ -23,12 +23,12 @@ export const HomeIcon: TabIcon = ({ className }) => (
   </Icon>
 );
 
-/** A door standing open: book a room. */
+/** A door seen straight on, in its frame: book a room. */
 export const BookRoomIcon: TabIcon = ({ className }) => (
   <Icon className={className}>
-    <path fill="currentColor" opacity=".28" d="M6 4.500A1.500 1.500 0 0 1 7.500 3h9A1.500 1.500 0 0 1 18 4.500V21H6Z" />
-    <path fill="currentColor" d="M9.500 3 16 5.200a1.500 1.500 0 0 1 1 1.420V21l-7.500-2.300Z" />
-    <circle cx="14.600" cy="13" r="1.150" fill="#fff" />
+    <rect fill="currentColor" opacity=".28" x="5" y="2.500" width="14" height="19" rx="2.500" />
+    <rect fill="currentColor" x="7.500" y="5" width="9" height="16" rx="1.500" />
+    <circle cx="14" cy="13.300" r="1.150" fill="#fff" />
     <rect fill="currentColor" x="3.500" y="19.800" width="17" height="2.200" rx="1.100" />
   </Icon>
 );
